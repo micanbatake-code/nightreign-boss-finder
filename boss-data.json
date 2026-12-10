@@ -1,0 +1,123 @@
+{
+  "day1": {
+    "demihumans": ["亜人の女王＆剣聖", "亜人の女王＆亜人の剣聖"],
+    "hunter": ["鈴玉狩り"],
+    "gaping": ["貪食ドラゴン"],
+    "cavalry": ["夜の騎兵×2"],
+    "gargoyle": ["英雄のガーゴイル"],
+    "worm": ["ミミズ顔"],
+    "freja": ["公のフレイディア"],
+    "centipede": ["百足のデーモン"],
+    "smelter": ["熔鉄デーモン"],
+    "commander": ["戦場の宿将"],
+    "mariner": ["ティビアの呼び舟"],
+    "revenant": ["王族の幽鬼"],
+    "spirit": ["爛れた樹霊"],
+    "grafted": ["接ぎ木の君主"],
+    "wounded": ["傷ついた＆うろ底", "傷ついたデーモン＆うろ底のデーモン"],
+    "curseblade": ["呪剣士＆神獣戦士", "呪剣士＆神獣の戦士"],
+    "bear": ["大赤熊"],
+    "deathknight": ["死の騎士"]
+  },
+  "day2": {
+    "sentinel": ["ツリーガード", "ツリーガード＆王都の騎兵"],
+    "omen": ["忌み鬼"],
+    "ancient": ["古竜"],
+    "remote": ["僻地の宿将"],
+    "hippo": ["坩堝＆黄金カバ", "坩堝の騎士＆黄金カバ"],
+    "draconic": ["竜のツリーガード", "竜のツリーガード＆王都の騎兵"],
+    "nox": ["ノクスの竜人兵"],
+    "wyrm": ["大土竜"],
+    "godskin": ["神肌の貴種＆使徒", "神肌の貴種＆神肌の使徒"],
+    "beast": ["降る星の成獣"],
+    "bird": ["死儀礼の鳥"],
+    "king": ["無名の王"],
+    "dancer": ["冷たい谷の踊り子"],
+    "prince": ["デーモンの王子"],
+    "mohg": ["血の君主"],
+    "lion": ["神獣獅子舞"],
+    "artorias": ["騎士アルトリウス"]
+  },
+  "raids": {
+    "omen": "忌み鬼",
+    "pest": "知性の蟲",
+    "augur": "兆し",
+    "beast": "調律の魔物",
+    "tricephalos": "三つ首の獣",
+    "fog": "霧の裂け目",
+    "balancers": "安寧者たち"
+  },
+  "dlcDay1": ["wounded", "curseblade", "bear", "deathknight"],
+  "dlcDay2": ["prince", "mohg", "lion", "artorias"],
+  "nonFilteringRaids": ["tricephalos", "fog", "balancers"],
+  "events": {
+    "faction": "夜の勢力",
+    "frenzy": "狂い火",
+    "tower": "古の魔術師塔",
+    "meteor": "隕石",
+    "mausoleum": "歩く霊廟",
+    "threat": "新たなる脅威"
+  },
+  "terrainRules": {
+    "namelessDay1Exclusions": {
+      "summit": ["demihumans", "hunter"],
+      "noklateo": ["demihumans"],
+      "rottingWoods": ["hunter"]
+    },
+    "blockedEvents": {"greatHollow": ["meteor", "mausoleum"]},
+    "blockedRaids": {"greatHollow": ["balancers"]}
+  },
+  "eventExceptions": {
+    "threat": {
+      "gladius": {"day1":"hunter"},
+      "maris": {"day2":"godskin"},
+      "caligo": {"day2":"dancer"},
+      "nameless": {"day2":"nox"}
+    }
+  },
+  "unverifiedReasons": {
+    "namelessPair": {"category":"明示的な記載の矛盾","text":"ナメレスの日程表は全組み合わせを網羅していないと明記する一方、表にないペアを除外する注記もあります。入力した両日のペアは確認済み一覧にありません。"},
+    "dlcOnlyObserved": {"category":"地変やDLCの適用条件が不明","text":"この夜ボスのペアにはDLC導入後の確認報告があります。DLC無効の出撃で同じペアが出るかは資料から確定できません。"},
+    "augurJointCoverage": {"category":"資料の網羅性が不明","text":"標的別の表ではグノスターに兆し襲撃が発生します。1日目と襲撃を合わせた逆引きには今回の組み合わせの記載がなく、未掲載時の除外注記にも別表で確認できる例外があります。"},
+    "augurJointReport": {"category":"出現報告が未確認","text":"この1日目ボスで兆し襲撃とグノスターが成立する例は確認できます。今回の2日目ボスとの組み合わせには確認例が見つかっていません。"},
+    "threatTerrain": {"category":"地変やDLCの適用条件が不明","text":"この標的で新たなる脅威が確認されたのは、DLCが適用された深き夜の大空洞です。今回の地変が大空洞か確認できていません。"},
+    "threatReport": {"category":"出現報告が未確認","text":"大空洞で新たなる脅威が発生した例はあります。今回の夜ボスの組み合わせに対応する報告は確認できていません。"}
+  },
+  "nightlords": [
+    {"id":"gladius","name":"グラディウス",
+     "nights":{"demihumans":["sentinel","omen"],"hunter":["sentinel","omen"]},
+     "raids":[],"events":["faction","meteor"]},
+    {"id":"edele","name":"エデレ",
+     "nights":{"gaping":["ancient","hippo","remote"],"freja":["ancient","hippo"],"worm":["ancient","remote"],"cavalry":["ancient","remote","hippo"],"gargoyle":["ancient","hippo","remote"]},
+     "dlcObservedNights":{"cavalry":["hippo"]},
+     "raids":["omen"],"events":["meteor","threat"]},
+    {"id":"gnoster","name":"グノスター",
+     "nights":{"smelter":["nox","draconic","wyrm"],"spirit":["nox","draconic","wyrm"],"centipede":["nox","draconic","wyrm"],"commander":["nox","draconic","wyrm"],"mariner":["nox","draconic","wyrm"]},
+     "dlcObservedNights":{"spirit":["nox"]},
+     "raidObservations":{"augur":{"commander":[],"centipede":["nox"],"mariner":[],"spirit":["draconic"]}},
+     "raids":["omen","augur"],"events":["frenzy","tower"]},
+    {"id":"maris","name":"マリス",
+     "nights":{"gaping":["sentinel","godskin","beast"],"worm":["sentinel","godskin","beast"],"grafted":["sentinel","godskin","beast"],"smelter":["sentinel","godskin","beast"],"gargoyle":["sentinel","godskin","beast"]},
+     "raids":["pest"],"events":["faction","mausoleum"]},
+    {"id":"libra","name":"リブラ",
+     "nights":{"mariner":["hippo","bird","godskin"],"centipede":["hippo","bird","godskin"],"commander":["hippo","bird","godskin"],"freja":["hippo","bird","godskin"],"revenant":["hippo","bird","godskin"]},
+     "dlcObservedNights":{"revenant":["godskin"]},
+     "raids":["pest"],"events":["frenzy","tower"]},
+    {"id":"fulghor","name":"フルゴール",
+     "nights":{"gaping":["nox","king","remote"],"centipede":["nox","king","remote"],"cavalry":["nox","remote"],"worm":["nox","king","remote"],"revenant":["nox","king","remote"]},
+     "dlcObservedNights":{"centipede":["nox"]},
+     "raids":["beast"],"events":["faction","threat"]},
+    {"id":"caligo","name":"カリゴ",
+     "nights":{"smelter":["draconic","dancer","godskin"],"spirit":["godskin","dancer","draconic"],"mariner":["draconic","godskin","dancer"],"grafted":["draconic","godskin","dancer"],"freja":["draconic","godskin","dancer"]},
+     "raids":["augur","beast"],"events":["meteor","mausoleum"]},
+    {"id":"nameless","name":"ナメレス","incompleteSchedule":true,
+     "nights":{"demihumans":["draconic","ancient"],"gargoyle":["dancer","bird","wyrm"],"cavalry":["hippo","nox","remote","beast"],"commander":["sentinel","beast","hippo"],"spirit":["bird","sentinel","remote"],"hunter":["omen","nox","beast"],"grafted":["dancer","godskin","king","hippo"],"mariner":["sentinel"],"gaping":["ancient","remote"],"freja":["ancient","dancer"],"worm":["draconic","omen","bird"],"centipede":["omen","king"],"revenant":["wyrm","ancient","king"],"smelter":["wyrm"]},
+     "raids":["omen","pest","augur","beast"],"events":[]},
+    {"id":"balancers","requiresDlc":true,"name":"安寧者たち",
+     "nights":{"wounded":["prince","mohg"],"curseblade":["prince","mohg"]},
+     "raids":[],"events":["frenzy","tower","meteor","mausoleum","threat"]},
+    {"id":"straghess","requiresDlc":true,"name":"瓦礫の王（ストラゲス）","cardLines":["瓦礫の王","ストラゲス"],
+     "nights":{"bear":["lion","artorias"],"deathknight":["lion","artorias"]},
+     "raids":["omen","pest","augur","beast"],"events":["frenzy","threat"]}
+  ]
+}

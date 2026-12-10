@@ -1,0 +1,84 @@
+name: Commit privacy
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  commit-identity:
+    name: Commit identity
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the PR base history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+
+      - name: Verify every commit in the pull request
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags origin "refs/pull/${PR_NUMBER}/head"
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$HEAD_SHA" ]]; then
+            echo "::error::The pull request head moved. Check the run for the current revision."
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          approved = (b"micanbatake-code", b"365357380+micanbatake-code@users.noreply.github.com")
+          github = (b"GitHub", b"noreply@github.com")
+
+          def git(*args):
+              return subprocess.check_output(["git", *args])
+
+          def read_identity(headers, role):
+              fields = [line for line in headers if line.startswith(role + b" ")]
+              if len(fields) != 1:
+                  return None
+              match = re.fullmatch(
+                  role + rb" ([^<>]+) <([^<>]+)> [0-9]+ [+-][0-9]{4}", fields[0]
+              )
+              return match.groups() if match else None
+
+          def verified_github_committer(sha):
+              result = subprocess.run(
+                  [
+                      "gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/commits/{sha}",
+                      "--jq", '.committer.login == "web-flow" and '
+                      '.commit.verification.verified == true and '
+                      '.commit.verification.reason == "valid"',
+                  ],
+                  capture_output=True,
+              )
+              return result.returncode == 0 and result.stdout.strip() == b"true"
+
+          revision_range = f"{os.environ['BASE_SHA']}..{os.environ['HEAD_SHA']}"
+          commits = git("rev-list", revision_range).decode("ascii").splitlines()
+          failures = 0
+          for sha in commits:
+              headers = git("cat-file", "commit", sha).partition(b"\n\n")[0].split(b"\n")
+              author = read_identity(headers, b"author")
+              committer = read_identity(headers, b"committer")
+              if author != approved:
+                  print(f"::error::Commit {sha} has a disallowed author identity.")
+                  failures += 1
+              if committer != approved and not (committer == github and verified_github_committer(sha)):
+                  print(f"::error::Commit {sha} has a disallowed or unverified committer identity.")
+                  failures += 1
+
+          print(f"Checked {len(commits)} commits. Identity violations: {failures}.")
+          raise SystemExit(bool(failures))
+          PY
