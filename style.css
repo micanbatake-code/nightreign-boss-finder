@@ -178,7 +178,6 @@ h2 span, .events label span { color: var(--muted); font-size: 10px; font-weight:
 .choices button[data-availability="unverified"] { border-color: #cfb477; }
 .choices button:disabled { color: #929292; background: #f6f6f6; border-color: #eee; cursor: default; opacity: 1; }
 .reverse-days {
-  grid-template-rows: repeat(var(--day-rows), 42px);
   padding: 0;
   list-style: none;
 }
@@ -226,7 +225,9 @@ select {
 }
 .reverse-note { color: var(--muted); font-size: 11px; line-height: 1.4; }
 #nameless-note { margin-top: 6px; }
+#reverse-guide { color: var(--muted); font-size: 13px; }
 body:not([data-reverse]) .reverse-only, [data-reverse] .normal-only { display: none; }
+[data-reverse][data-awaiting-nightlord] :is(.days, .reverse-event-panel) { display: none; }
 [data-reverse] #count { visibility: hidden; }
 .results {
   z-index: 1;

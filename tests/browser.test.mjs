@@ -336,6 +336,7 @@ try {
   assert.equal(await isHidden('#mode-reverse'), false);
   await finishPopup();
   assert.equal(await evaluate("document.querySelector('#mode-popup').getClientRects().length"), 0);
+  await capture('07-reverse-empty.png');
 
   for (const [index, { id }] of data.nightlords.entries()) {
     await click(lord(index));
@@ -399,11 +400,46 @@ try {
     await metrics(width, height);
     const panels = await dimensions('.days .panel');
     const tiles = await dimensions('#day1 button:first-child, #day2 button:first-child');
+    const footer = () => evaluate(`(() => {
+      const { top, bottom } = document.querySelector('footer').getBoundingClientRect();
+      return [top, bottom];
+    })()`);
+    const footerBounds = await footer();
+    assert.equal(footerBounds[1], height);
     await click(mode);
-    assert.deepEqual(await dimensions('.days .panel'), panels);
-    await selectLord('straghess');
-    assert.deepEqual(await dimensions('.days .panel'), panels);
-    assert.deepEqual(await dimensions('.reverse-days li:first-child'), tiles);
+    assert.equal(await isHidden('#reverse-guide'), false);
+    assert.deepEqual(await dimensions('.days, .reverse-event-panel'), [[0, 0], [0, 0]]);
+    assert.deepEqual(await footer(), footerBounds);
+    for (const id of ['gladius', 'nameless', 'straghess', 'gladius']) {
+      await selectLord(id);
+      assert.equal(await isHidden('#reverse-guide'), true);
+      assert.deepEqual(await footer(), footerBounds);
+      assert.deepEqual((await dimensions('.days .panel')).map(([w]) => w), panels.map(([w]) => w));
+      assert.deepEqual(await dimensions('.reverse-days li:first-child'), tiles);
+      const layout = await evaluate(`(() => {
+        const rect = el => el.getBoundingClientRect();
+        const grids = [...document.querySelectorAll('.reverse-days')];
+        const note = document.querySelector('#nameless-note');
+        const beforeEvents = note.hidden ? grids[1].parentElement : note;
+        return {
+          grids: grids.map(grid => [
+            grid.children.length,
+            rect(grid).height,
+            rect(grid.parentElement).bottom - rect(grid.lastElementChild).bottom
+          ]),
+          eventGap: rect(document.querySelector('.reverse-event-panel')).top - rect(beforeEvents).bottom,
+          noteGap: note.hidden ? null : rect(note).top - rect(grids[1].parentElement).bottom,
+          overflow: Math.max(document.body.scrollWidth, document.querySelector('main').scrollWidth) > innerWidth
+        };
+      })()`);
+      for (const [count, gridHeight, bottomPadding] of layout.grids) {
+        assert.equal(gridHeight, Math.ceil(count / 3) * 46 - 4);
+        assert.equal(bottomPadding, 10);
+      }
+      assert.equal(layout.eventGap, 8);
+      assert.equal(layout.noteGap, id === 'nameless' ? 6 : null);
+      assert.equal(layout.overflow, false);
+    }
     assert.equal(await evaluate(`(() => {
       const rect = el => el.getBoundingClientRect();
       const fits = ['.nameless img', '#mode-switch', '#reset'].map(s => rect(document.querySelector(s)));
@@ -419,6 +455,8 @@ try {
     })()`), true, `${width}x${height} reverse layout`);
     await click('#reset');
     await click(mode);
+    assert.deepEqual(await dimensions('.days .panel'), panels);
+    assert.deepEqual(await footer(), footerBounds);
   }
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await click(mode);

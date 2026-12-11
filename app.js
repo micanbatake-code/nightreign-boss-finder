@@ -182,6 +182,8 @@ function makeReverseCandidates(group, options) {
 }
 
 function renderReverse() {
+  document.body.toggleAttribute('data-awaiting-nightlord', !selectedLord);
+  element('reverse-guide').hidden = Boolean(selectedLord);
   for (const group of ['day1', 'day2']) {
     element('reverse-' + group).replaceChildren(...makeReverseCandidates(group, data[group]));
   }
@@ -250,9 +252,6 @@ async function start() {
   makeSelect('raid', data.raids);
   makeSelect('event', { unknown: '発生済み・種類不明', ...data.events });
   data.nightlords.forEach(makeCard);
-  for (const group of ['day1', 'day2']) {
-    element('reverse-' + group).style.setProperty('--day-rows', Math.ceil(buttons[group].size / 3));
-  }
   modeSwitch.disabled = false;
   modeSwitch.addEventListener('click', () => {
     if (details.open) details.close();

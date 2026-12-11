@@ -186,7 +186,6 @@ h2 span, .events label span { color: var(--muted); font-size: 10px; font-weight:
 .choices button[data-availability="unverified"] { border-color: #cfb477; }
 .choices button:disabled { color: #929292; background: #f6f6f6; border-color: #eee; cursor: default; opacity: 1; }
 .reverse-days {
-  grid-template-rows: repeat(var(--day-rows), 42px);
   padding: 0;
   list-style: none;
 }
@@ -234,7 +233,9 @@ select {
 }
 .reverse-note { color: var(--muted); font-size: 11px; line-height: 1.4; }
 #nameless-note { margin-top: 6px; }
+#reverse-guide { color: var(--muted); font-size: 13px; }
 body:not([data-reverse]) .reverse-only, [data-reverse] .normal-only { display: none; }
+[data-reverse][data-awaiting-nightlord] :is(.days, .reverse-event-panel) { display: none; }
 [data-reverse] #count { visibility: hidden; }
 .results {
   z-index: 1;
@@ -380,6 +381,7 @@ body:not([data-reverse]) .reverse-only, [data-reverse] .normal-only { display: n
         <button id="reset" type="button" disabled>RESET</button>
       </header>
       <p id="load-error" role="alert" hidden>判定データを読み込めませんでした。ページを再読み込みしてください。</p>
+      <p id="reverse-guide" class="panel reverse-only" hidden aria-hidden="true">下のNIGHTLORDSから夜の王を選択してください。</p>
       <div class="days">
         <section class="panel" aria-labelledby="day1-title">
           <h2 id="day1-title">DAY 01 <span>｜1日目のボス</span></h2>
@@ -790,6 +792,8 @@ function makeReverseCandidates(group, options) {
 }
 
 function renderReverse() {
+  document.body.toggleAttribute('data-awaiting-nightlord', !selectedLord);
+  element('reverse-guide').hidden = Boolean(selectedLord);
   for (const group of ['day1', 'day2']) {
     element('reverse-' + group).replaceChildren(...makeReverseCandidates(group, data[group]));
   }
@@ -856,9 +860,6 @@ async function start() {
   makeSelect('raid', data.raids);
   makeSelect('event', { unknown: '発生済み・種類不明', ...data.events });
   data.nightlords.forEach(makeCard);
-  for (const group of ['day1', 'day2']) {
-    element('reverse-' + group).style.setProperty('--day-rows', Math.ceil(buttons[group].size / 3));
-  }
   modeSwitch.disabled = false;
   modeSwitch.addEventListener('click', () => {
     if (details.open) details.close();
