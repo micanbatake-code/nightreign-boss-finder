@@ -20,6 +20,11 @@ const standalone = replace(read('index.html'), /^  <!-- PWA head -->\n[\s\S]*?^ 
 let html = replace(standalone, '<link rel="stylesheet" href="./style.css">', `<style>\n${read('style.css')}</style>`);
 const nameless = readFileSync(projectFile('assets/nameless.png')).toString('base64');
 html = replace(html, 'src="./assets/nameless.png"', `src="data:image/png;base64,${nameless}"`);
+for (const mode of ['normal', 'reverse']) {
+  const path = `assets/daphne-${mode}.webp`;
+  const image = readFileSync(projectFile(path)).toString('base64');
+  html = replace(html, `src="./${path}"`, `src="data:image/webp;base64,${image}"`);
+}
 html = replace(html, '  <script type="module" src="./app.js"></script>\n', '');
 html = replace(html, '</body>', `<script>\n${script}</script>\n</body>`);
 writeFileSync(projectFile('offline.html'), html);

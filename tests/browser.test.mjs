@@ -1,9 +1,12 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { findNightlords } from '../engine.mjs';
+
+const data = JSON.parse(readFileSync(new URL('../boss-data.json', import.meta.url)));
 
 const browserProfile = mkdtempSync(join(tmpdir(), 'boss-finder-ui-'));
 const browser = spawn('chromium', ['--headless', '--no-sandbox', '--no-proxy-server',
@@ -48,6 +51,13 @@ try {
   await send('Page.navigate', { url:process.argv[2] });
   for (let i = 0; i < 50 && !(await evaluate("document.querySelectorAll('#cards li').length === 10")); i++) {
     await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  if (process.env.BOSS_FINDER_TEST_OFFLINE === '1') {
+    await send('Network.enable');
+    await send('Network.emulateNetworkConditions', {
+      offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0
+    });
+    assert.equal(await evaluate('navigator.onLine'), false);
   }
   assert.equal(await evaluate("document.querySelectorAll('#day1 button').length"), 18);
   assert.equal(await evaluate("document.querySelectorAll('#day2 button').length"), 17);
@@ -252,6 +262,208 @@ try {
   })()`), 57);
   console.log('iPhone safe-area values (emulated) passed');
   console.log('DAY 02 availability, clearing, retained selection, dialog, order and RESET passed');
+
+  await send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 0 } });
+  const mode = '#mode-switch';
+  const popup = '#mode-popup';
+  const lord = index => `#cards li:nth-child(${index + 1}) button`;
+  const selectLord = id => click(lord(data.nightlords.findIndex(entry => entry.id === id)));
+  const isHidden = selector => evaluate(`document.querySelector(${JSON.stringify(selector)}).hidden`);
+  const isReverse = () => evaluate("document.querySelector('#mode-switch').getAttribute('aria-checked')");
+  const capture = async file => {
+    const directory = process.env.BOSS_FINDER_SCREENSHOTS;
+    if (!directory) return;
+    const screenshot = await send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(join(directory, file), Buffer.from(screenshot.data, 'base64'));
+  };
+  const popupAnimation = `document.querySelector('${popup}').getAnimations()[0]`;
+  const pausePopup = time => evaluate(`(() => {
+    const animation = ${popupAnimation};
+    animation.pause();
+    animation.currentTime = ${time};
+  })()`);
+  const finishPopup = async () => {
+    await evaluate(`void (${popupAnimation}).finish()`);
+    for (let i = 0; i < 50 && !(await isHidden(popup)); i++) {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.equal(await isHidden(popup), true);
+  };
+  const dimensions = selector => evaluate(`Array.from(document.querySelectorAll(${JSON.stringify(selector)}), el => {
+    const { width, height } = el.getBoundingClientRect();
+    return [width, height];
+  })`);
+  const choices = group => evaluate(`Array.from(document.querySelectorAll('#reverse-${group} li'), el => [
+    el.firstChild.textContent, el.classList.contains('unverified-choice')
+  ])`);
+
+  assert.equal(await isReverse(), 'false');
+  assert.equal(await isHidden(popup), true);
+  assert.deepEqual(await evaluate(`Array.from(document.querySelectorAll('#mode-popup img'),
+    img => [img.complete, img.naturalWidth, img.naturalHeight])`), [[true, 512, 512], [true, 512, 512]]);
+  await evaluate("document.querySelector('main').scrollTop = 0");
+  await capture('01-normal.png');
+  await click(day1(2));
+  await click(day2(8));
+  await change('#raid', 'omen');
+  await change('#event', 'threat');
+  await click(mode);
+  assert.equal(await isReverse(), 'true');
+  assert.equal(await status(), '夜の王を選択してください');
+  assert.deepEqual(await choices('day1'), []);
+  assert.deepEqual(await choices('day2'), []);
+  assert.equal(await evaluate("document.querySelector('#reverse-event').textContent"), '');
+  assert.equal(await evaluate("document.querySelector('#raid').getClientRects().length"), 0);
+  assert.equal(await isHidden('#mode-reverse'), false);
+  assert.match(await evaluate("document.querySelector('#mode-reverse p').textContent"), /夜の王から、出現し得るボスやイベントを確認します。/);
+  const opacity = () => evaluate("Number(getComputedStyle(document.querySelector('#mode-popup')).opacity)");
+  for (const [time, expectedOpacity] of [[0, 0], [90, .5], [180, 1], [2200, 1], [2290, .5]]) {
+    await pausePopup(time);
+    assert.ok(Math.abs(await opacity() - expectedOpacity) < .01, `popup opacity at ${time}ms`);
+  }
+  assert.equal(await evaluate(`(${popupAnimation}).effect.getTiming().duration`), 2380);
+  await pausePopup(300);
+  await capture('05-popup-reverse.png');
+  await click(mode);
+  assert.equal(await isHidden('#mode-normal'), false);
+  assert.equal(await isHidden('#mode-reverse'), true);
+  assert.match(await evaluate("document.querySelector('#mode-normal p').textContent"), /観測したボスやイベントから、夜の王を絞り込みます。/);
+  await pausePopup(300);
+  await capture('04-popup-normal.png');
+  await click(mode);
+  await click(mode);
+  await click(mode);
+  assert.equal(await isHidden('#mode-reverse'), false);
+  await finishPopup();
+  assert.equal(await evaluate("document.querySelector('#mode-popup').getClientRects().length"), 0);
+  await capture('07-reverse-empty.png');
+
+  for (const [index, { id }] of data.nightlords.entries()) {
+    await click(lord(index));
+    assert.equal(await evaluate("document.querySelectorAll('.boss-card[aria-pressed=true]').length"), 1);
+    assert.equal(await evaluate(`document.querySelector('${lord(index)}').getAttribute('aria-pressed')`), 'true');
+    assert.equal(await evaluate("document.querySelector('dialog').open"), false);
+    assert.equal(await isHidden('#nameless-note'), id !== 'nameless');
+    for (const [group, options] of Object.entries({ day1: data.day1, day2: data.day2, raid: data.raids, event: data.events })) {
+      const expected = [];
+      for (const [value, names] of Object.entries(options)) {
+        const { candidates, unverifiedDetails } = findNightlords(data, { [group]: value });
+        if (candidates.includes(id)) expected.push([Array.isArray(names) ? names[0] : names, Boolean(unverifiedDetails[id]?.length)]);
+      }
+      assert.deepEqual(await choices(group), expected, `${id} ${group}`);
+      assert.equal(await evaluate(`document.querySelector('#reverse-${group} button') === null`), true);
+      if (group === 'event' && !expected.length) {
+        assert.equal(await evaluate("document.querySelector('#reverse-event').textContent"), '該当なし');
+      }
+      if (id === 'nameless') assert.equal(expected.length, { day1: 14, day2: 13, raid: 7, event: 1 }[group]);
+    }
+  }
+  await selectLord('gladius');
+  await capture('02-reverse.png');
+  await selectLord('nameless');
+  assert.deepEqual(await choices('raid'), ['忌み鬼', '知性の蟲', '兆し', '調律の魔物', '三つ首の獣', '霧の裂け目', '安寧者たち'].map(name => [name, false]));
+  assert.deepEqual(await choices('event'), [['新たなる脅威', true]]);
+  assert.equal(await evaluate("document.querySelector('#nameless-note').textContent"),
+    'ナメレスは出現パターンが未解明のため、未検証の組み合わせを含みます。');
+  await capture('03-nameless.png');
+  await evaluate("document.querySelector('main').scrollTop = document.querySelector('main').scrollHeight");
+  await capture('06-nameless-raid-event.png');
+  await evaluate("document.querySelector('main').scrollTop = 0");
+  await click(mode);
+  assert.deepEqual(await evaluate(`[
+    document.querySelector('${day1(2)}').getAttribute('aria-pressed'),
+    document.querySelector('${day2(8)}').getAttribute('aria-pressed'),
+    document.querySelector('#raid').value, document.querySelector('#event').value]`), ['true', 'true', 'omen', 'threat']);
+  await finishPopup();
+  await click('#reset');
+  assert.equal(await isHidden(popup), true);
+  assert.equal(await isReverse(), 'false');
+  await click(mode);
+  assert.equal(await isHidden('#nameless-note'), false);
+  await finishPopup();
+  await click('#reset');
+  assert.equal(await isHidden(popup), true);
+  assert.equal(await isReverse(), 'true');
+  assert.equal(await isHidden('#nameless-note'), true);
+  assert.equal(await status(), '夜の王を選択してください');
+  await click(mode);
+  await click(day1(2));
+  await change('#raid', 'omen');
+  await click(mode);
+  await selectLord('nameless');
+  await click('#reset');
+  await click(mode);
+  assert.equal(await evaluate("document.querySelector('#raid').value"), 'omen');
+  assert.equal(await evaluate(`document.querySelector('${day1(2)}').getAttribute('aria-pressed')`), 'true');
+
+  for (const [width, height] of [[320,568],[375,667],[390,844],[430,932],[844,390]]) {
+    await metrics(width, height);
+    const panels = await dimensions('.days .panel');
+    const tiles = await dimensions('#day1 button:first-child, #day2 button:first-child');
+    const footer = () => evaluate(`(() => {
+      const { top, bottom } = document.querySelector('footer').getBoundingClientRect();
+      return [top, bottom];
+    })()`);
+    const footerBounds = await footer();
+    assert.equal(footerBounds[1], height);
+    await click(mode);
+    assert.equal(await isHidden('#reverse-guide'), false);
+    assert.deepEqual(await dimensions('.days, .reverse-event-panel'), [[0, 0], [0, 0]]);
+    assert.deepEqual(await footer(), footerBounds);
+    for (const id of ['gladius', 'nameless', 'straghess', 'gladius']) {
+      await selectLord(id);
+      assert.equal(await isHidden('#reverse-guide'), true);
+      assert.deepEqual(await footer(), footerBounds);
+      assert.deepEqual((await dimensions('.days .panel')).map(([w]) => w), panels.map(([w]) => w));
+      assert.deepEqual(await dimensions('.reverse-days li:first-child'), tiles);
+      const layout = await evaluate(`(() => {
+        const rect = el => el.getBoundingClientRect();
+        const grids = [...document.querySelectorAll('.reverse-days')];
+        const note = document.querySelector('#nameless-note');
+        const beforeEvents = note.hidden ? grids[1].parentElement : note;
+        return {
+          grids: grids.map(grid => [
+            grid.children.length,
+            rect(grid).height,
+            rect(grid.parentElement).bottom - rect(grid.lastElementChild).bottom
+          ]),
+          eventGap: rect(document.querySelector('.reverse-event-panel')).top - rect(beforeEvents).bottom,
+          noteGap: note.hidden ? null : rect(note).top - rect(grids[1].parentElement).bottom,
+          overflow: Math.max(document.body.scrollWidth, document.querySelector('main').scrollWidth) > innerWidth
+        };
+      })()`);
+      for (const [count, gridHeight, bottomPadding] of layout.grids) {
+        assert.equal(gridHeight, Math.ceil(count / 3) * 46 - 4);
+        assert.equal(bottomPadding, 10);
+      }
+      assert.equal(layout.eventGap, 8);
+      assert.equal(layout.noteGap, id === 'nameless' ? 6 : null);
+      assert.equal(layout.overflow, false);
+    }
+    assert.equal(await evaluate(`(() => {
+      const rect = el => el.getBoundingClientRect();
+      const fits = ['.nameless img', '#mode-switch', '#reset'].map(s => rect(document.querySelector(s)));
+      return fits[0].right <= fits[1].left && fits[1].right <= fits[2].left &&
+        fits[2].right <= innerWidth && fits[1].width >= 44 && fits[1].height >= 44 &&
+        document.querySelector('main').scrollWidth <= innerWidth &&
+        [...document.querySelectorAll('.reverse-days')].every(grid =>
+          [...grid.children].every((el, i, items) => {
+            if (!i) return rect(el).left === rect(grid).left && rect(el).top === rect(grid).top;
+            if (i % 3 === 0) return rect(el).left === rect(grid).left && rect(el).top > rect(items[i - 1]).top;
+            return rect(el).left > rect(items[i - 1]).right && rect(el).top === rect(items[i - 1]).top;
+          }));
+    })()`), true, `${width}x${height} reverse layout`);
+    await click('#reset');
+    await click(mode);
+    assert.deepEqual(await dimensions('.days .panel'), panels);
+    assert.deepEqual(await footer(), footerBounds);
+  }
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await click(mode);
+  await pausePopup(90);
+  assert.equal(await opacity(), 1);
+  await finishPopup();
+  console.log('Reverse candidates for all 10 Nightlords, Nameless, mode state, RESET, popup timing and compact layout passed');
 } finally {
   clearTimeout(timeout);
   browser.kill();

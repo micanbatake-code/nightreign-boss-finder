@@ -1,4 +1,4 @@
-# BOSS FINDER. · STEP 05 / UI Ver.1.1.1
+# BOSS FINDER. · STEP 05 / UI Ver.1.2.0
 
 ELDEN RING NIGHTREIGN「深き夜」の観測から標的を絞り込む、非公式のファンメイドツールです。
 
@@ -18,9 +18,15 @@ HTTPSで配信された通常版をiPhoneのSafariで開き、共有メニュー
 
 v1.1.1では、iOSのホーム画面から起動したときに限り、画面上端にWebKitのステータスバー描画用の固定背景を表示します。ステータスバー指定は従来の `default` のままです。まず既存アイコンから更新を確認し、更新後もブラーが残る場合は、Safariからホーム画面に新規追加した場合と比較してください。ステータスバーの指定を変更した場合に、追加時の設定が既存アイコンに残るという報告があります。 [iOS web app top blur](https://github.com/rexdotsh/ios-pwa-top-blur)
 
-## UI Ver.1.1.1
+## UI Ver.1.2.0
 
 DAY 01、DAY 02、RAID、EVENTを上から縦に配置し、夜の王の候補10体を下部固定の5列×2段で表示します。弱点は主・副それぞれのSVGサークルで表示します。 `presentation.mjs` はUI用の弱点、色、SVG、表示文言を管理します。弱点は候補判定に影響しません。
+
+起動時は通常判定モードです。ヘッダーの「逆引き」スイッチをオンにし、下部の夜の王を1体選ぶと、出現し得るDAY 01・DAY 02のボス、襲撃、突発イベントを確認できます。各候補は個別に判定しており、すべての組み合わせが成立するわけではありません。襲撃と突発イベントは同じ出撃では択一です。金枠は未検証の候補です。
+
+ナメレスの日程は出現パターンが未解明のため、未検証の組み合わせを含みます。「新たなる脅威」は大空洞の発生報告に基づく未検証の候補として表示します。
+
+同じ画面でモードを切り替えると、それぞれの選択状態が復元されます。RESETは現在のモードの選択だけを解除します。ページを再読み込みすると通常判定モードに戻ります。両モードと切替時の画像は、キャッシュ済みのPWAと単体HTMLでオフライン利用できます。
 
 ### 神攻略wikiとの弱点照合
 
@@ -35,10 +41,11 @@ STEP 04の判定エンジンとデータをそのまま収録しています。�
 - `node tests/engine.test.mjs` で判定テストを実行。
 - `python tests/audit-wiki.py /path/to/saved-html` でHTMLとデータを照合。Pythonに `lxml` が必要です。仕様書に記載のwiki4ページを `lords`、`deep`、`raid`、`events` のファイル名で保存して指定します。テストはネットワーク通信を行いません。
 - `node tests/compare-prototype.mjs` で自作のSTEP 03とSTEP 04の候補・判定状態の差を再集計。
-- ローカル配信中に `node tests/browser.test.mjs http://localhost:3000/` でChromiumの画面操作を検証。単体HTMLの検証ではURLの末尾に `offline.html` を指定。
+- ローカル配信中に `node tests/browser.test.mjs http://localhost:3000/` でChromiumの通常判定と逆引きを検証。単体HTMLの検証ではURLの末尾に `offline.html` を指定し、`BOSS_FINDER_TEST_OFFLINE=1` を設定すると読み込み後の通信を遮断できます。既存ディレクトリを `BOSS_FINDER_SCREENSHOTS` に指定するとレビュー用画像を保存します。
 - `node tests/compare-step04.mjs /path/to/boss-finder-step04` で現行画面の全21,888入力の判定とDAY 02の全323件、およびエンジンとデータのバイト一致を検証。
 - `node tests/build-offline.mjs` で通常版から `offline.html` を再生成。
 - 配信ファイルやService Workerを変更したら、単体HTML版を再生成した後に `node tests/build-pwa.mjs` を実行し、配信用キャッシュのバージョンと整合性ハッシュを更新します。
+- ダフネの仮素材を差し替える際は、`assets/daphne-normal.webp` と `assets/daphne-reverse.webp` のファイル名を維持し、上記の順序で両方のビルドを実行します。
 
 ## 開発経緯
 

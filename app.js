@@ -7,7 +7,12 @@ const cards = new Map();
 const buttons = {};
 let data;
 let openCardId = '';
+let reverseMode = false;
+let selectedLord = '';
+let modeAnimation;
 const details = element('unverified-dialog');
+const modeSwitch = element('mode-switch');
+const modePopup = element('mode-popup');
 
 function showUnverified(id) {
   const entry = cards.get(id);
@@ -25,6 +30,7 @@ function showUnverified(id) {
     return item;
   });
   element('unverified-reasons').replaceChildren(...messages);
+  dismissModePopup();
   details.showModal();
 }
 
@@ -73,13 +79,21 @@ function makeCard(lord) {
   trigger.className = 'boss-card';
   trigger.innerHTML = weaknessMarkup(weaknesses);
   trigger.append(name);
-  trigger.addEventListener('click', () => showUnverified(lord.id));
+  trigger.addEventListener('click', () => {
+    if (reverseMode) {
+      selectedLord = lord.id;
+      renderReverse();
+    } else {
+      showUnverified(lord.id);
+    }
+  });
   card.append(trigger);
   cards.set(lord.id, { card, trigger, name: label, weaknesses: weaknessLabels(weaknesses), reasons: [] });
   element('cards').append(card);
 }
 
 function render() {
+  for (const group of ['raid', 'event']) element(group).value = state[group];
   const availability = dayTwoAvailability(data, state.day1);
   const wasCleared = state.day2 && availability[state.day2] === 'unavailable';
   if (wasCleared) state.day2 = '';
@@ -110,6 +124,7 @@ function render() {
     card.classList.toggle('excluded', !active);
     card.classList.toggle('single', active && status === 'single');
     card.classList.toggle('unverified', unresolved);
+    trigger.removeAttribute('aria-pressed');
     const marker = unresolved ? '未検証' : active ? '候補' : '候補外';
     trigger.disabled = !unresolved;
     if (unresolved) trigger.setAttribute('aria-haspopup', 'dialog');
@@ -139,6 +154,95 @@ function render() {
   element('status').replaceChildren(accessibleCount, message);
 }
 
+function makeReverseCandidates(group, options) {
+  const items = [];
+  if (!selectedLord) return items;
+  for (const [id, names] of Object.entries(options)) {
+    const { candidates, unverifiedDetails } = findNightlords(data, { [group]: id });
+    if (!candidates.includes(selectedLord)) continue;
+    const [label, fullName = label] = Array.isArray(names) ? names : [names];
+    const item = document.createElement('li');
+    item.textContent = label;
+    if (fullName !== label) {
+      item.title = fullName;
+      item.setAttribute('aria-label', fullName);
+    }
+    if (unverifiedDetails[selectedLord]?.length) {
+      item.classList.add('unverified-choice');
+      const marker = document.createElement('span');
+      marker.className = 'sr-only';
+      marker.textContent = '、未検証';
+      item.append(marker);
+      item.title = fullName + ' · 未検証';
+      item.setAttribute('aria-label', fullName + '、未検証');
+    }
+    items.push(item);
+  }
+  return items;
+}
+
+function renderReverse() {
+  document.body.toggleAttribute('data-awaiting-nightlord', !selectedLord);
+  element('reverse-guide').hidden = Boolean(selectedLord);
+  for (const group of ['day1', 'day2']) {
+    element('reverse-' + group).replaceChildren(...makeReverseCandidates(group, data[group]));
+  }
+  for (const [group, options] of [['raid', data.raids], ['event', data.events]]) {
+    const result = element('reverse-' + group);
+    const items = makeReverseCandidates(group, options);
+    result.replaceChildren();
+    if (items.length) {
+      const list = document.createElement('ul');
+      list.className = 'event-candidates';
+      list.setAttribute('role', 'list');
+      list.append(...items);
+      result.append(list);
+    } else if (selectedLord) {
+      const empty = document.createElement('p');
+      empty.className = 'reverse-note';
+      empty.textContent = '該当なし';
+      result.append(empty);
+    }
+  }
+  for (const [id, { card, trigger, name, weaknesses }] of cards) {
+    card.removeAttribute('data-state');
+    card.classList.remove('excluded', 'single', 'unverified');
+    card.removeAttribute('title');
+    trigger.disabled = false;
+    trigger.removeAttribute('aria-haspopup');
+    trigger.setAttribute('aria-pressed', String(id === selectedLord));
+    trigger.setAttribute('aria-label', `${name}。弱点 ${weaknesses.join('、')}`);
+  }
+  element('nameless-note').hidden = selectedLord !== 'nameless';
+  element('status').textContent = selectedLord
+    ? cards.get(selectedLord).name + 'の出現候補'
+    : '夜の王を選択してください';
+}
+
+function dismissModePopup() {
+  modeAnimation?.cancel();
+  modeAnimation = undefined;
+  modePopup.hidden = true;
+}
+
+function showModePopup() {
+  dismissModePopup();
+  element('mode-normal').hidden = reverseMode;
+  element('mode-reverse').hidden = !reverseMode;
+  modePopup.hidden = false;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  modeAnimation = modePopup.animate(reducedMotion ? [{ opacity: 1 }, { opacity: 1 }] : [
+    { opacity: 0 },
+    { opacity: 1, offset: 180 / 2380 },
+    { opacity: 1, offset: 2200 / 2380 },
+    { opacity: 0 },
+  ], { duration: 2380, fill: 'both' });
+  const animation = modeAnimation;
+  animation.onfinish = () => {
+    if (modeAnimation === animation) dismissModePopup();
+  };
+}
+
 async function start() {
   const response = await fetch(new URL('./boss-data.json', import.meta.url));
   if (!response.ok) throw new Error('Boss data unavailable');
@@ -148,13 +252,29 @@ async function start() {
   makeSelect('raid', data.raids);
   makeSelect('event', { unknown: '発生済み・種類不明', ...data.events });
   data.nightlords.forEach(makeCard);
+  modeSwitch.disabled = false;
+  modeSwitch.addEventListener('click', () => {
+    if (details.open) details.close();
+    reverseMode = !reverseMode;
+    document.body.toggleAttribute('data-reverse', reverseMode);
+    modeSwitch.setAttribute('aria-checked', String(reverseMode));
+    if (reverseMode) renderReverse();
+    else {
+      element('nameless-note').hidden = true;
+      render();
+    }
+    showModePopup();
+  });
   const reset = element('reset');
   reset.disabled = false;
   reset.addEventListener('click', () => {
-    for (const group of Object.keys(state)) state[group] = '';
-    element('raid').value = '';
-    element('event').value = '';
-    render();
+    if (reverseMode) {
+      selectedLord = '';
+      renderReverse();
+    } else {
+      for (const group of Object.keys(state)) state[group] = '';
+      render();
+    }
   });
   render();
 }

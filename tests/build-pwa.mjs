@@ -5,6 +5,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url));
 const files = [
   'index.html', 'offline.html', 'style.css', 'app.js', 'engine.mjs', 'boss-data.json',
   'presentation.mjs', 'manifest.webmanifest', 'assets/nameless.png',
+  'assets/daphne-normal.webp', 'assets/daphne-reverse.webp',
   ...[1024, 512, 192, 180, 32, 16].map(size => `assets/icons/icon-${size}.png`),
 ];
 const integrities = Object.fromEntries(files.map(path => [
