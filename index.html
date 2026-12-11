@@ -38,24 +38,38 @@
             <img src="./assets/nameless.png" width="1122" height="1402" alt="">
           </div>
         </div>
+        <button id="mode-switch" type="button" role="switch" aria-checked="false" aria-label="逆引きモード" disabled>
+          <span class="switch-track" aria-hidden="true"></span>
+          <span aria-hidden="true">逆引き</span>
+        </button>
         <button id="reset" type="button" disabled>RESET</button>
       </header>
       <p id="load-error" role="alert" hidden>判定データを読み込めませんでした。ページを再読み込みしてください。</p>
       <div class="days">
         <section class="panel" aria-labelledby="day1-title">
           <h2 id="day1-title">DAY 01 <span>｜1日目のボス</span></h2>
-          <div id="day1" class="choices" role="group" aria-labelledby="day1-title"></div>
+          <div id="day1" class="choices normal-only" role="group" aria-labelledby="day1-title"></div>
+          <ul id="reverse-day1" class="choices reverse-days reverse-only" aria-labelledby="day1-title" role="list"></ul>
         </section>
         <section class="panel" aria-labelledby="day2-title">
           <h2 id="day2-title">DAY 02 <span>｜2日目のボス</span></h2>
-          <div id="day2" class="choices" role="group" aria-labelledby="day2-title"></div>
+          <div id="day2" class="choices normal-only" role="group" aria-labelledby="day2-title"></div>
+          <ul id="reverse-day2" class="choices reverse-days reverse-only" aria-labelledby="day2-title" role="list"></ul>
         </section>
       </div>
-      <div class="events panel">
+      <p id="nameless-note" class="reverse-note" hidden>ナメレスは出現パターンが未解明のため、未検証の組み合わせを含みます。</p>
+      <div class="events panel normal-only">
         <label for="raid"><strong>RAID</strong><span>｜襲撃イベント</span></label>
         <select id="raid" disabled><option value="">未入力</option></select>
         <label for="event"><strong>EVENT</strong><span>｜突発イベント</span></label>
         <select id="event" disabled><option value="">未入力</option></select>
+      </div>
+      <div class="events panel reverse-event-panel reverse-only">
+        <h3 id="reverse-raid-title"><strong>RAID</strong><span>｜襲撃イベント</span></h3>
+        <div id="reverse-raid" role="group" aria-labelledby="reverse-raid-title"></div>
+        <h3 id="reverse-event-title"><strong>EVENT</strong><span>｜突発イベント</span></h3>
+        <div id="reverse-event" role="group" aria-labelledby="reverse-event-title"></div>
+        <p class="reverse-note">候補のすべての組み合わせが成立するわけではありません。襲撃と突発イベントは同じ出撃では択一です。</p>
       </div>
       <p class="source-credit">情報源：<a href="https://kamikouryaku.net/nightreign_eldenring/" target="_blank" rel="noopener">神攻略wiki</a></p>
     </div>
@@ -63,13 +77,25 @@
   <footer class="results" aria-labelledby="results-title">
     <div class="wrap">
       <div class="results-head">
-        <h2 id="results-title">NIGHTLORDS <span>夜の王候補</span></h2>
+        <h2 id="results-title">NIGHTLORDS <span class="normal-only">夜の王候補</span><span class="reverse-only">夜の王を選択</span></h2>
         <div id="count" class="count" aria-hidden="true"><strong id="current-count">—</strong><span id="total-count">/ 10</span></div>
       </div>
       <ul id="cards" class="cards"></ul>
       <p id="status" role="status" aria-live="polite">判定データを読み込み中</p>
     </div>
   </footer>
+  <div id="mode-popup" hidden aria-hidden="true">
+    <div class="mode-popup-card" id="mode-normal">
+      <h2>通常判定モード</h2>
+      <img src="./assets/daphne-normal.webp" width="512" height="512" alt="" loading="eager" decoding="async">
+      <p>観測したボスやイベントから、夜の王を絞り込みます。</p>
+    </div>
+    <div class="mode-popup-card" id="mode-reverse">
+      <h2>逆引きモード</h2>
+      <img src="./assets/daphne-reverse.webp" width="512" height="512" alt="" loading="eager" decoding="async">
+      <p>夜の王から、出現し得るボスやイベントを確認します。</p>
+    </div>
+  </div>
   <dialog id="unverified-dialog" aria-labelledby="unverified-title">
     <h2 id="unverified-title"></h2>
     <ul id="unverified-reasons"></ul>

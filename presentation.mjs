@@ -1,4 +1,4 @@
-// UI Ver.1.1.1 display values. This module is independent of the candidate engine.
+// UI Ver.1.2.0 display values. This module is independent of the candidate engine.
 const attributes = {
   holy: ['聖', '#B18A36', '#F3E6B6',
     '<path d="M12 2 Q13 10 22 12 Q13 13 12 22 Q11 13 2 12 Q11 10 12 2Z"/>',
