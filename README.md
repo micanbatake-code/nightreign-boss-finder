@@ -1,4 +1,4 @@
-# BOSS FINDER. · STEP 05 / UI Ver.1.2.0
+# BOSS FINDER. · STEP 05 / UI Ver.1.2.1
 
 ELDEN RING NIGHTREIGN「深き夜」の観測から標的を絞り込む、非公式のファンメイドツールです。
 
@@ -18,7 +18,7 @@ HTTPSで配信された通常版をiPhoneのSafariで開き、共有メニュー
 
 v1.1.1では、iOSのホーム画面から起動したときに限り、画面上端にWebKitのステータスバー描画用の固定背景を表示します。ステータスバー指定は従来の `default` のままです。まず既存アイコンから更新を確認し、更新後もブラーが残る場合は、Safariからホーム画面に新規追加した場合と比較してください。ステータスバーの指定を変更した場合に、追加時の設定が既存アイコンに残るという報告があります。 [iOS web app top blur](https://github.com/rexdotsh/ios-pwa-top-blur)
 
-## UI Ver.1.2.0
+## UI Ver.1.2.1
 
 DAY 01、DAY 02、RAID、EVENTを上から縦に配置し、夜の王の候補10体を下部固定の5列×2段で表示します。弱点は主・副それぞれのSVGサークルで表示します。 `presentation.mjs` はUI用の弱点、色、SVG、表示文言を管理します。弱点は候補判定に影響しません。
 
@@ -45,7 +45,7 @@ STEP 04の判定エンジンとデータをそのまま収録しています。�
 - `node tests/compare-step04.mjs /path/to/boss-finder-step04` で現行画面の全21,888入力の判定とDAY 02の全323件、およびエンジンとデータのバイト一致を検証。
 - `node tests/build-offline.mjs` で通常版から `offline.html` を再生成。
 - 配信ファイルやService Workerを変更したら、単体HTML版を再生成した後に `node tests/build-pwa.mjs` を実行し、配信用キャッシュのバージョンと整合性ハッシュを更新します。
-- ダフネの仮素材を差し替える際は、`assets/daphne-normal.webp` と `assets/daphne-reverse.webp` のファイル名を維持し、上記の順序で両方のビルドを実行します。
+- UI Ver.1.2.1で、モード切替時のダフネを正式SD素材に更新しました。画像を差し替える際は、`assets/daphne-normal.webp` と `assets/daphne-reverse.webp` のファイル名を維持し、上記の順序で両方のビルドを実行します。
 
 ## 開発経緯
 
