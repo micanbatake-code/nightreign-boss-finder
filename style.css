@@ -31,7 +31,7 @@ button:focus-visible, select:focus-visible { outline: 2px solid #444; outline-of
   margin-inline: auto;
   padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
 }
-.workspace { overflow: auto; overscroll-behavior: contain; }
+.workspace { overflow: auto; scrollbar-gutter: stable; overscroll-behavior: contain; }
 .workspace .wrap { padding-block: 10px 12px; }
 .pwa-top-background { display: none; }
 @media (display-mode: standalone) {
@@ -51,61 +51,22 @@ button:focus-visible, select:focus-visible { outline: 2px solid #444; outline-of
   }
 }
 .masthead {
-  --nameless-gap: 11px;
   display: flex;
   align-items: center;
-  gap: var(--nameless-gap);
+  gap: 11px;
   padding: 0 0 10px;
 }
 .brand { min-width: 0; }
 h1 { font-size: clamp(23px, 6vw, 29px); letter-spacing: -.045em; font-weight: 850; line-height: 1.03; }
 .brand p { margin-top: 4px; font-size: 10px; letter-spacing: .09em; font-weight: 700; color: var(--muted); }
-.nameless {
-  --aura-opacity: .65;
-  --aura-scale: 1.05;
-  --aura-hue: 268;
-  position: relative;
-  isolation: isolate;
-  pointer-events: none;
+.header-daphne {
   flex: 0 0 clamp(40px, 12.5vw, 50px);
+  display: flex;
+  align-items: center;
   block-size: 0;
+  pointer-events: none;
 }
-.nameless-art {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  transform: translateY(-50%);
-}
-.nameless img { position: relative; display: block; width: 100%; height: auto; }
-.nameless-aura {
-  position: absolute;
-  inset: 1% -16%;
-  opacity: var(--aura-opacity);
-  transform: scale(var(--aura-scale));
-}
-.nameless-aura::before, .nameless-aura::after, .nameless-aura span {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.nameless-aura::before {
-  background: hsl(var(--aura-hue) 72% 72% / .52);
-  clip-path: polygon(7% 81%, 13% 62%, 2% 53%, 18% 41%, 15% 24%, 32% 30%,
-    33% 12%, 48% 17%, 58% 2%, 69% 13%, 82% 8%, 80% 28%, 97% 25%,
-    88% 46%, 100% 56%, 92% 68%, 94% 85%, 76% 79%, 66% 94%, 49% 89%, 33% 99%, 26% 84%);
-}
-.nameless-aura span {
-  background: hsl(calc(var(--aura-hue) - 12) 65% 49% / .45);
-  clip-path: polygon(10% 70%, 24% 57%, 13% 48%, 29% 36%, 23% 19%, 45% 25%,
-    53% 9%, 68% 22%, 83% 16%, 76% 37%, 91% 40%, 85% 56%, 94% 70%,
-    76% 66%, 75% 85%, 56% 78%, 43% 94%, 29% 81%, 15% 87%);
-}
-.nameless-aura::after {
-  background: hsl(calc(var(--aura-hue) + 8) 65% 78% / .62);
-  clip-path: polygon(3% 78%, 18% 67%, 17% 59%, 37% 46%, 25% 35%, 43% 33%,
-    47% 19%, 63% 24%, 77% 12%, 73% 29%, 90% 34%, 79% 47%, 96% 56%,
-    81% 60%, 84% 73%, 64% 68%, 57% 84%, 46% 75%, 26% 92%, 21% 80%);
-}
+.header-daphne img { width: 100%; height: auto; }
 #reset {
   flex: none;
   margin-inline-start: -5px;
