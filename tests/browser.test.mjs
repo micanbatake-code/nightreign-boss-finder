@@ -164,31 +164,43 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(process.argv[4], Buffer.from(data, 'base64'));
   }
-  for (const [width, height] of [[320,568],[375,667],[390,844],[402,874],[430,932],[844,390],[1280,800]]) {
-    await metrics(width, height);
+  const sizes = [[320,568],[375,667],[390,844],[402,874],[430,932],[844,390],[1280,800]];
+  const checkHeader = async mode => {
     const header = await evaluate(`(() => {
       document.querySelector('main').scrollTop = 0;
       const rect = selector => document.querySelector(selector).getBoundingClientRect();
       const brand = rect('.brand');
-      const image = rect('.nameless img');
+      const visible = [...document.querySelectorAll('.header-daphne img')].filter(img => img.getClientRects().length);
+      const img = visible[0];
+      if (visible.length !== 1) return { count: visible.length };
+      const image = img.getBoundingClientRect();
+      const toggle = rect('#mode-switch');
       const reset = rect('#reset');
       const center = box => box.top + box.height / 2;
-      const aura = document.querySelector('.nameless-aura');
       const expectedWidth = Math.min(50, Math.max(40, innerWidth / 8));
       return {
         gap: image.left - brand.right,
-        aligned: Math.abs(center(brand) - center(image)) < 0.1 && Math.abs(center(reset) - center(image)) < 0.1,
-        fits: image.right < reset.left && reset.right <= innerWidth &&
-          image.top >= rect('main').top && image.bottom <= rect('.days').top,
-        imageLoaded: document.querySelector('.nameless img').naturalWidth === 1122 &&
-          Math.abs(image.height - image.width * 1402 / 1122) < 0.1 &&
-          Math.abs(image.width - expectedWidth) < 0.1,
-        aura: [getComputedStyle(aura).opacity, getComputedStyle(aura).transform,
-          getComputedStyle(aura).animationName]
+        aligned: [brand, toggle, reset].every(box => Math.abs(center(box) - center(image)) < 0.1),
+        fits: image.right < toggle.left && toggle.right <= reset.left && reset.right <= innerWidth &&
+          image.top >= rect('main').top && image.bottom <= rect('.masthead').bottom &&
+          (document.body.hasAttribute('data-reverse') || image.bottom <= rect('.days').top) &&
+          document.querySelector('main').scrollWidth <= innerWidth,
+        imageLoaded: img.complete && img.naturalWidth === 512 && img.naturalHeight === 512 &&
+          Math.abs(image.height - image.width) < 0.1 && Math.abs(image.width - expectedWidth) < 0.1,
+        correctSource: img.src === document.querySelector('#mode-${mode} img').src,
+        plain: !document.querySelector('.nameless-aura') && getComputedStyle(img).animationName === 'none' &&
+          getComputedStyle(img).filter === 'none',
+        bounds: [rect('.masthead'), brand, image, toggle, reset].map(r => [r.x, r.y, r.width, r.height])
       };
     })()`);
-    assert.deepEqual(header, { gap: 11, aligned: true, fits: true, imageLoaded: true,
-      aura: ['0.65', 'matrix(1.05, 0, 0, 1.05, 0, 0)', 'none'] }, `${width}x${height}`);
+    const { bounds, ...checks } = header;
+    assert.deepEqual(checks, { gap: 11, aligned: true, fits: true, imageLoaded: true,
+      correctSource: true, plain: true }, mode);
+    return bounds;
+  };
+  for (const [width, height] of sizes) {
+    await metrics(width, height);
+    await checkHeader('normal');
     const geometry = await evaluate(`(() => {
       const workspace = document.querySelector('main');
       const result = document.querySelector('footer');
@@ -260,6 +272,7 @@ try {
     document.querySelector('main').scrollTop = 0;
     return document.querySelector('.masthead').getBoundingClientRect().top;
   })()`), 57);
+  await checkHeader('normal');
   console.log('iPhone safe-area values (emulated) passed');
   console.log('DAY 02 availability, clearing, retained selection, dialog, order and RESET passed');
 
@@ -442,7 +455,7 @@ try {
     }
     assert.equal(await evaluate(`(() => {
       const rect = el => el.getBoundingClientRect();
-      const fits = ['.nameless img', '#mode-switch', '#reset'].map(s => rect(document.querySelector(s)));
+      const fits = ['.header-daphne .reverse-only', '#mode-switch', '#reset'].map(s => rect(document.querySelector(s)));
       return fits[0].right <= fits[1].left && fits[1].right <= fits[2].left &&
         fits[2].right <= innerWidth && fits[1].width >= 44 && fits[1].height >= 44 &&
         document.querySelector('main').scrollWidth <= innerWidth &&
@@ -457,6 +470,15 @@ try {
     await click(mode);
     assert.deepEqual(await dimensions('.days .panel'), panels);
     assert.deepEqual(await footer(), footerBounds);
+  }
+  for (const [width, height] of sizes) {
+    await metrics(width, height);
+    const initial = await checkHeader('normal');
+    for (const next of ['reverse', 'normal', 'reverse', 'normal']) {
+      await click(mode);
+      assert.deepEqual(await checkHeader(next), initial, `${width}x${height} ${next}`);
+    }
+    await finishPopup();
   }
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await click(mode);

@@ -18,12 +18,12 @@ const script = `'use strict';\nconst embeddedData = ${data};\n${engine}\n${prese
 if (/<\/script/i.test(script)) throw new Error('Unexpected inline script end tag');
 const standalone = replace(read('index.html'), /^  <!-- PWA head -->\n[\s\S]*?^  <!-- End PWA head -->\n/m, '');
 let html = replace(standalone, '<link rel="stylesheet" href="./style.css">', `<style>\n${read('style.css')}</style>`);
-const nameless = readFileSync(projectFile('assets/nameless.png')).toString('base64');
-html = replace(html, 'src="./assets/nameless.png"', `src="data:image/png;base64,${nameless}"`);
 for (const mode of ['normal', 'reverse']) {
   const path = `assets/daphne-${mode}.webp`;
   const image = readFileSync(projectFile(path)).toString('base64');
-  html = replace(html, `src="./${path}"`, `src="data:image/webp;base64,${image}"`);
+  const source = `src="./${path}"`;
+  if (html.split(source).length !== 3) throw new Error(`Expected header and popup images for ${mode}`);
+  html = html.replaceAll(source, `src="data:image/webp;base64,${image}"`);
 }
 html = replace(html, '  <script type="module" src="./app.js"></script>\n', '');
 html = replace(html, '</body>', `<script>\n${script}</script>\n</body>`);
